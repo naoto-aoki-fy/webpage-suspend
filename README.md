@@ -6,7 +6,7 @@ Suspend is a small static web utility that lets you "pseudo-suspend" the current
 
 - Embeds a standalone bookmarklet in the guide page at build time.
 - Captures basic page metadata from the current tab (URL, title, icons, and preview image when available).
-- Opens `suspend.html` to show a lightweight suspended view with:
+- Opens a versioned `suspend-<hash>.html` page to show a lightweight suspended view with:
   - A large link back to the original page
   - A preview image (Open Graph image or YouTube thumbnail when available)
   - Favicon fallback when no preview image exists
@@ -26,6 +26,12 @@ Suspend is a small static web utility that lets you "pseudo-suspend" the current
 4. Click the bookmarklet.
 5. You will be redirected to the suspended view for that page.
 
+The bookmarklet opens the exact suspend screen version linked by the guide when
+you registered it. After a screen update, replace your saved bookmarklet with
+the one on the guide page. Existing suspended tabs still point to the old
+version. Once its files are gone from both the host and your browser cache,
+those tabs can no longer reload the suspended view.
+
 ### Build locally
 
 Use Node.js 22 and run:
@@ -40,6 +46,21 @@ Open `http://localhost:8000/` and use the bookmarklet from that guide. Set
 `BASE_URL` to the full base URL where you will serve `dist/`, including
 any project subpath (for example, `https://owner.github.io/suspend`). The build
 type-checks both the browser and Node.js code and leaves `public/` unchanged.
+
+Run `npm test` to check content hashes, bookmarklet destinations, and cache
+rules for root and subpath deployments.
+
+### Cloudflare Pages caching
+
+The build generates `dist/_headers` with a one-year immutable cache policy for
+the hashed suspend HTML and JavaScript, but not the guide. Cloudflare Pages
+redirects the `.html` URL to the extensionless URL, so both paths are covered.
+For a subpath deployment, serve the HTML and JavaScript under the `BASE_URL`
+subpath and keep `_headers` at the Cloudflare Pages output root.
+
+After deploying, request the hashed `.html` URL with `curl -sSL -D - -o /dev/null`
+and check that the final `200` response includes
+`Cache-Control: public, max-age=31536000, immutable`.
 
 ## Remove the old service worker
 

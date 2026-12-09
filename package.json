@@ -2,7 +2,9 @@
   "name": "suspend",
   "private": true,
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.build.json && node .build/node/build.mjs"
+    "compile": "tsc -p tsconfig.json && tsc -p tsconfig.build.json",
+    "build": "npm run compile && node .build/node/build.mjs",
+    "test": "npm run compile && node --test"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
