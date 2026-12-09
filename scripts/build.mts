@@ -1,17 +1,17 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { minify } from "terser";
 
-function getSuspendUrl(pagesUrl: string | undefined): URL {
-  if (!pagesUrl) {
-    throw new Error("GITHUB_PAGES_URL is required");
+function getSuspendUrl(baseUrl: string | undefined): URL {
+  if (!baseUrl) {
+    throw new Error("BASE_URL is required");
   }
 
-  const base = new URL(pagesUrl);
+  const base = new URL(baseUrl);
   if (
     !["http:", "https:"].includes(base.protocol) ||
     base.username || base.password || base.search || base.hash
   ) {
-    throw new Error("GITHUB_PAGES_URL must be an HTTP(S) base URL without credentials, a query, or a fragment");
+    throw new Error("BASE_URL must be an HTTP(S) base URL without credentials, a query, or a fragment");
   }
   if (!base.pathname.endsWith("/")) {
     base.pathname += "/";
@@ -35,7 +35,7 @@ function escapeHtmlAttribute(value: string): string {
     .replaceAll(">", "&gt;");
 }
 
-const suspendUrl = getSuspendUrl(process.env.GITHUB_PAGES_URL);
+const suspendUrl = getSuspendUrl(process.env.BASE_URL);
 const [compiledBookmarklet, guideTemplate] = await Promise.all([
   readFile(".build/browser/bookmarklet.js", "utf8"),
   readFile("public/index.html", "utf8"),

@@ -32,12 +32,12 @@ Use Node.js 22 and run:
 
 ```sh
 npm ci
-GITHUB_PAGES_URL=http://localhost:8000 npm run build
+BASE_URL=http://localhost:8000 npm run build
 python3 -m http.server 8000 --directory dist
 ```
 
 Open `http://localhost:8000/` and use the bookmarklet from that guide. Set
-`GITHUB_PAGES_URL` to the full base URL where you will serve `dist/`, including
+`BASE_URL` to the full base URL where you will serve `dist/`, including
 any project subpath (for example, `https://owner.github.io/suspend`). The build
 type-checks both the browser and Node.js code and leaves `public/` unchanged.
 

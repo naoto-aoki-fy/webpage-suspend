@@ -48,7 +48,7 @@ jobs:
       - name: Build static site
         run: npm run build
         env:
-          GITHUB_PAGES_URL: ${{ steps.configure_pages.outputs.base_url }}
+          BASE_URL: ${{ steps.configure_pages.outputs.base_url }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
