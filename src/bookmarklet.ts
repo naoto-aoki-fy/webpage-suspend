@@ -1,3 +1,5 @@
+declare const __SUSPEND_URL__: string;
+
 void function () {
   function toDomainOmittedPath(urlObj: URL): string {
     return urlObj.pathname + urlObj.search + urlObj.hash;
@@ -155,6 +157,6 @@ void function () {
     appendOgimg(params, ogimg);
   });
 
-  const suspendUrl = "__SUSPEND_URL__" + "#?" + params.toString();
+  const suspendUrl = __SUSPEND_URL__ + "#?" + params.toString();
   location.href = suspendUrl;
 }();

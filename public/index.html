@@ -34,7 +34,14 @@ a {
 <div>Using a bookmarklet, the current page is put into a pseudo-suspended state.
 On the suspended page, the original URL is displayed, along with a page preview if available.</div>
 <div>Please use this
-<a href="__BOOKMARKLET_HREF__" id="link">Bookmarklet</a>
+<a id="link">Bookmarklet</a>
+<script>
+(() => {
+    const suspendUrl = new URL(__SUSPEND_FILENAME__, document.baseURI).href;
+    const bookmarklet = __BOOKMARKLET_PREFIX__ + JSON.stringify(suspendUrl) + __BOOKMARKLET_SUFFIX__;
+    document.getElementById("link").href = "javascript:" + encodeURIComponent(bookmarklet);
+})();
+</script>
 </div>
 </body>
 </html>
