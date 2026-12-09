@@ -1,20 +1,20 @@
-!function () {
-  function toDomainOmittedPath(urlObj) {
+void function () {
+  function toDomainOmittedPath(urlObj: URL): string {
     return urlObj.pathname + urlObj.search + urlObj.hash;
   }
 
-  function normalizeUrl(targetUrl, baseUrl) {
+  function normalizeUrl(targetUrl: string, baseUrl: string): string {
     let base;
     try {
       base = new URL(baseUrl);
-    } catch (e) {
+    } catch {
       return targetUrl;
     }
 
     let absoluteTarget;
     try {
       absoluteTarget = new URL(targetUrl);
-    } catch (e) {
+    } catch {
       absoluteTarget = null;
     }
 
@@ -27,7 +27,7 @@
     let resolved;
     try {
       resolved = new URL(targetUrl, base);
-    } catch (e) {
+    } catch {
       return targetUrl;
     }
 
@@ -35,7 +35,7 @@
     return domainOmitted.length < targetUrl.length ? domainOmitted : targetUrl;
   }
 
-  function appendOgimg(params, url) {
+  function appendOgimg(params: URLSearchParams, url: string) {
     if (!url || url.startsWith("data:")) {
       return;
     }
@@ -43,7 +43,7 @@
     params.append("ogimg", url);
   }
 
-  function appendFallbackFavicon(params, pageUrl, hasFavicon) {
+  function appendFallbackFavicon(params: URLSearchParams, pageUrl: string, hasFavicon: boolean) {
     if (hasFavicon) {
       return;
     }
@@ -51,7 +51,7 @@
     let currentUrl;
     try {
       currentUrl = new URL(pageUrl);
-    } catch (e) {
+    } catch {
       return;
     }
 
@@ -75,7 +75,7 @@
         targetUrl = reload;
       }
     }
-  } catch (e) {}
+  } catch {}
 
   const params = new URLSearchParams();
 
@@ -86,17 +86,17 @@
   params.set("url", targetUrl);
 
   const faviconLinks = Array.from(
-    document.querySelectorAll(
+    document.querySelectorAll<HTMLLinkElement>(
       "html > head > link[rel~=icon], html > head > link[rel~=apple-touch-icon]",
     ),
   );
 
   faviconLinks.forEach(function (link) {
-    const faviconObj = Array.from(link.attributes).reduce(function (acc, attr) {
+    const faviconObj = Array.from(link.attributes).reduce<Record<string, string>>(function (acc, attr) {
       if (attr.name === "href") {
         try {
           acc[attr.name] = normalizeUrl(attr.value, targetUrl);
-        } catch (e) {
+        } catch {
           acc[attr.name] = attr.value;
         }
       } else if (attr.name === "rel") {
@@ -115,7 +115,7 @@
 
   appendFallbackFavicon(params, targetUrl, faviconLinks.length > 0);
 
-  const ogimgCandidates = [];
+  const ogimgCandidates: string[] = [];
 
   try {
     const currentUrl = new URL(targetUrl);
@@ -134,14 +134,14 @@
 
     if (currentUrl.hostname.includes("amazon.")) {
       const landingImage = document.getElementById("landingImage");
-      if (landingImage && landingImage.src) {
+      if (landingImage instanceof HTMLImageElement && landingImage.src) {
         ogimgCandidates.push(normalizeUrl(landingImage.src, targetUrl));
       }
     }
-  } catch (e) {}
+  } catch {}
 
   Array.from(
-    document.querySelectorAll('html > head > meta[property="og:image"]'),
+    document.querySelectorAll<HTMLMetaElement>('html > head > meta[property="og:image"]'),
   ).forEach(function (meta) {
     let content = meta.content;
 
@@ -155,6 +155,6 @@
     appendOgimg(params, ogimg);
   });
 
-  const suspendUrl = "__SUSPEND_URL__#?" + params.toString();
+  const suspendUrl = "__SUSPEND_URL__" + "#?" + params.toString();
   location.href = suspendUrl;
 }();

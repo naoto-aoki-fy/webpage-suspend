@@ -28,18 +28,13 @@ a {
     }
 }
 </style>
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("link").href = __BOOKMARKLET_HREF__;
-});
-</script>
 </head>
 <body>
 <h1>Page Suspend Helper Manual</h1>
 <div>Using a bookmarklet, the current page is put into a pseudo-suspended state.
 On the suspended page, the original URL is displayed, along with a page preview if available.</div>
 <div>Please use this
-<a href="about:blank" id="link">Bookmarklet</a>
+<a href="__BOOKMARKLET_HREF__" id="link">Bookmarklet</a>
 </div>
 </body>
 </html>

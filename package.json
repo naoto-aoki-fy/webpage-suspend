@@ -1,0 +1,12 @@
+{
+  "name": "suspend",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.build.json && node .build/node/build.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "terser": "^5.51.4",
+    "typescript": "^7.0.2"
+  }
+}
