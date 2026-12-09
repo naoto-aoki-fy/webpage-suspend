@@ -10,13 +10,11 @@ Suspend is a small static web utility that lets you "pseudo-suspend" the current
   - A large link back to the original page
   - A preview image (Open Graph image or YouTube thumbnail when available)
   - Favicon fallback when no preview image exists
-- Uses a service worker (`public/sw.js`) and cache to improve suspended page behavior.
 
 ## Project structure
 
 - `public/index.html` – Bookmarklet generator/manual page.
 - `public/suspend.html` – Suspended page renderer.
-- `public/sw.js` – Service worker for caching support.
 - `LICENSE` – License information.
 
 ## Usage
@@ -26,6 +24,15 @@ Suspend is a small static web utility that lets you "pseudo-suspend" the current
 3. Visit any page you want to suspend.
 4. Click the bookmarklet.
 5. You will be redirected to the suspended view for that page.
+
+## Remove the old service worker
+
+If you used an earlier version of Suspend, remove its service worker and cache once in Chrome:
+
+1. Open Chrome DevTools on the Suspend site and go to **Application → Service Workers**.
+2. Find the registration for this site's `sw.js` and check that its scope matches the Suspend site. Select **Unregister** for that registration.
+3. In **Application → Cache Storage**, delete only `suspend-page-cache-v1`. Leave all other caches intact.
+4. Close all tabs for the Suspend site, then reopen them.
 
 ## Notes
 
