@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFile, copyFile, mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -64,18 +64,21 @@ test("suspend filenames change only when their emitted content changes", async (
   const dir = await createFixture(t);
   const initial = await build(dir);
   assert.deepEqual(await build(dir), initial);
+  assert.deepEqual(await readdir(join(dir, "functions")), [`${initial.htmlName}.js`]);
 
   const htmlTemplate = join(dir, "public/suspend.html");
   await appendFile(htmlTemplate, "\n<!-- HTML-only change -->\n");
   const htmlChanged = await build(dir);
   assert.notEqual(htmlChanged.htmlName, initial.htmlName);
   assert.equal(htmlChanged.scriptName, initial.scriptName);
+  assert.deepEqual(await readdir(join(dir, "functions")), [`${htmlChanged.htmlName}.js`]);
 
   await copyFile(join(project, "public/suspend.html"), htmlTemplate);
   await appendFile(join(dir, ".build/browser/suspend.js"), '\ndocument.title = "Changed suspend behavior";\n');
   const scriptChanged = await build(dir);
   assert.notEqual(scriptChanged.scriptName, initial.scriptName);
   assert.notEqual(scriptChanged.htmlName, initial.htmlName);
+  assert.deepEqual(await readdir(join(dir, "functions")), [`${scriptChanged.htmlName}.js`]);
 });
 
 function createElement(tagName) {
@@ -146,7 +149,7 @@ test("script references and cache rules match root and subpath deployments", asy
   const dir = await createFixture(t);
   const { headers: rootHeaders, ...root } = await build(dir);
   const { headers: subpathHeaders, ...subpath } = await build(dir, "https://example.com/projects/suspend");
-  assert.deepEqual(subpath, root, "BASE_URL changes only the cache rules");
+  assert.deepEqual(subpath, root, "BASE_URL does not change the guide or suspend assets");
 
   const { html, htmlName, scriptName } = root;
   const [, scriptSrc] = html.match(/<script src="([^"]+)"/);
@@ -161,5 +164,46 @@ test("script references and cache rules match root and subpath deployments", asy
       headers.trimEnd().split("\n\n").sort(),
       [htmlPath, finalHtmlPath, scriptPath].map((path) => `${path}\n  Cache-Control: ${cacheControl}`).sort(),
     );
+  }
+});
+
+test("the Pages Function serves the extensionless asset at the .html route", async (t) => {
+  const dir = await createFixture(t);
+  const { html, htmlName } = await build(dir);
+  const functionsDir = join(dir, "functions");
+  const otherRoute = join(functionsDir, "suspend-0000000000000000.html.js");
+  const otherHandler = "export const onRequestGet = () => new Response('Other page');";
+  await writeFile(otherRoute, otherHandler);
+  const baseUrl = "https://example.com/projects/suspend";
+  await build(dir, baseUrl);
+
+  assert.ok(!(await readdir(functionsDir)).includes(`${htmlName}.js`));
+  assert.equal(await readFile(otherRoute, "utf8"), otherHandler);
+  const functionSource = await readFile(join(functionsDir, "projects/suspend", `${htmlName}.js`), "utf8");
+  const { onRequestGet, onRequestHead } = await import(`data:text/javascript,${encodeURIComponent(functionSource)}`);
+  const url = `${baseUrl}/${htmlName}?source=bookmarklet`;
+  const assetUrl = url.replace(".html?", "?");
+  const assetHeaders = { "Cache-Control": cacheControl, "Content-Type": "text/html", ETag: '"asset"' };
+
+  for (const [handler, method, status] of [
+    [onRequestGet, "GET", 200],
+    [onRequestHead, "HEAD", 200],
+    [onRequestGet, "GET", 304],
+  ]) {
+    const headers = status === 304 ? { "If-None-Match": assetHeaders.ETag } : {};
+    const request = new Request(url, { method, headers });
+    const body = method === "GET" && status === 200 ? html : null;
+    const asset = new Response(body, { status, headers: assetHeaders });
+    const env = { ASSETS: { fetch(assetRequest) {
+      assert.equal(assetRequest.url, assetUrl);
+      assert.equal(assetRequest.method, method);
+      assert.deepEqual([...assetRequest.headers], [...request.headers]);
+      return asset;
+    } } };
+
+    const response = await handler({ request, env });
+    assert.equal(response, asset);
+    assert.equal(response.headers.get("Location"), null);
+    assert.equal(await response.text(), body ?? "");
   }
 });

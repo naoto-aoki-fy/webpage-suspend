@@ -1,3 +1,4 @@
 /.build/
 /dist/
+/functions/**/suspend-*.html.js
 /node_modules/

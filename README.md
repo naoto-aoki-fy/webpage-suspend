@@ -15,7 +15,7 @@ Suspend is a small static web utility that lets you "pseudo-suspend" the current
 
 - `src/` – TypeScript for the bookmarklet and suspend screen.
 - `public/` – HTML templates for the guide and suspend screen.
-- `scripts/build.mts` – Builds the static Pages artifact in `dist/`.
+- `scripts/build.mts` – Builds the static Pages artifact in `dist/` and the Cloudflare Pages Function in `functions/`.
 - `LICENSE` – License information.
 
 ## Usage
@@ -48,21 +48,26 @@ Open `http://localhost:8000/` and use the bookmarklet from that guide. The same
 No deployment URL is needed to build, including with Workers Builds. The build
 type-checks both the browser and Node.js code and leaves `public/` unchanged.
 
-Run `npm test` to check content hashes, bookmarklet destinations, and cache
-rules for root and subpath deployments.
+Run `npm test` to check content hashes, bookmarklet destinations, the Pages
+Function, and cache rules for root and subpath deployments.
 
 ### Cloudflare Pages caching
 
-The build generates `dist/_headers` with a one-year immutable cache policy for
-the hashed suspend HTML and JavaScript, but not the guide. Cloudflare Pages
-redirects the `.html` URL to the extensionless URL, so both paths are covered.
-The cache rules target root deployments by default. For a subpath deployment,
-set `BASE_URL` to a full URL such as `https://example.com/projects/suspend`.
-Only its path is used, and only for `_headers`. Serve the HTML and JavaScript
-under that subpath and keep `_headers` at the Cloudflare Pages output root.
+Build from the project root and use `dist/` as the Cloudflare Pages output
+directory. The build generates `functions/suspend-<hash>.html.js`. On Cloudflare
+Pages, this Function serves the extensionless asset at the `.html` URL without
+a browser redirect. Pages discovers the Function from `functions/` when
+deploying via Git integration or Wrangler.
 
-After deploying, request the hashed `.html` URL with `curl -sSL -D - -o /dev/null`
-and check that the final `200` response includes
+The build generates `dist/_headers` with a one-year immutable cache policy for
+both suspend HTML URLs and the hashed JavaScript. The Function and cache rules
+target root deployments by default. For a subpath deployment, set `BASE_URL` to
+a full URL such as `https://example.com/projects/suspend`. Its path determines
+the Function route and cache rules. Serve the HTML and JavaScript under that
+subpath and keep `_headers` at the Cloudflare Pages output root.
+
+After deploying, request the hashed `.html` URL with `curl -sS -D - -o /dev/null`
+and check that it returns `200` directly with no `Location` header and includes
 `Cache-Control: public, max-age=31536000, immutable`.
 
 ## Remove the old service worker
