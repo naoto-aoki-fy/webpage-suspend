@@ -1,4 +1,5 @@
 /.build/
 /dist/
+/functions/**/_middleware.js
 /functions/**/suspend-*.html.js
 /node_modules/

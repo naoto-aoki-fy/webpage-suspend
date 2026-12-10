@@ -15,7 +15,7 @@ Suspend is a small static web utility that lets you "pseudo-suspend" the current
 
 - `src/` – TypeScript for the bookmarklet and suspend screen.
 - `public/` – HTML templates for the guide and suspend screen.
-- `scripts/build.mts` – Builds the static Pages artifact in `dist/` and the Cloudflare Pages Function in `functions/`.
+- `scripts/build.mts` – Builds the static Pages artifact in `dist/` and Cloudflare Pages Functions in `functions/`.
 - `LICENSE` – License information.
 
 ## Usage
@@ -27,11 +27,16 @@ Suspend is a small static web utility that lets you "pseudo-suspend" the current
 5. You will be redirected to the suspended view for that page.
 
 The bookmarklet opens the exact suspend screen version from the same origin
-and directory as the guide where you registered it. To switch deployments or
-pick up a screen update, replace your saved bookmarklet using the desired
-guide. Existing suspended tabs still point to the old
-version. Once its files are gone from both the host and your browser cache,
-those tabs can no longer reload the suspended view.
+and directory as the guide where you registered it. On Cloudflare Pages,
+requests from old bookmarklets or suspended tabs are redirected to the current
+version on the same host. The bookmarklet's `#?url=...` fragment carries over
+to the new page. To switch deployments, register the bookmarklet from the
+desired guide.
+
+On normal static hosting, there are no automatic redirects to the current
+version. Replace your saved bookmarklet to pick up a screen update. Old tabs
+can no longer reload once their version is gone from both the host and the
+browser cache.
 
 ### Build locally
 
@@ -48,27 +53,33 @@ Open `http://localhost:8000/` and use the bookmarklet from that guide. The same
 No deployment URL is needed to build, including with Workers Builds. The build
 type-checks both the browser and Node.js code and leaves `public/` unchanged.
 
-Run `npm test` to check content hashes, bookmarklet destinations, the Pages
-Function, and cache rules for root and subpath deployments.
+Run `npm test` to check content hashes, bookmarklet destinations, and the
+redirects and cache rules for root and subpath deployments on Pages.
 
-### Cloudflare Pages caching
+### Cloudflare Pages redirects and caching
 
 Build from the project root and use `dist/` as the Cloudflare Pages output
-directory. The build generates `functions/suspend-<hash>.html.js`. On Cloudflare
-Pages, this Function serves the extensionless asset at the `.html` URL without
-a browser redirect. Pages discovers the Function from `functions/` when
-deploying via Git integration or Wrangler.
+directory. The build generates `functions/_middleware.js` and
+`functions/suspend-<hash>.html.js`. The middleware redirects legacy and
+extensionless suspend URLs to the current `.html` URL with `302` and
+`Cache-Control: no-store`, preserving the query string. The canonical Function
+serves the extensionless asset at the `.html` URL without another redirect.
+Pages discovers the Functions from `functions/` when deploying via Git
+integration or Wrangler.
 
 The build generates `dist/_headers` with a one-year immutable cache policy for
-both suspend HTML URLs and the hashed JavaScript. The Function and cache rules
-target root deployments by default. For a subpath deployment, set `BASE_URL` to
-a full URL such as `https://example.com/projects/suspend`. Its path determines
-the Function route and cache rules. Serve the HTML and JavaScript under that
-subpath and keep `_headers` at the Cloudflare Pages output root.
+both suspend HTML asset paths and the hashed JavaScript. The Functions and cache
+rules target root deployments by default. For a subpath deployment, set
+`BASE_URL` to a full URL such as `https://example.com/projects/suspend`. Its
+path determines the Function routes and cache rules. Serve the HTML and
+JavaScript under that subpath and keep `_headers` at the Cloudflare Pages output
+root.
 
 After deploying, request the hashed `.html` URL with `curl -sS -D - -o /dev/null`
 and check that it returns `200` directly with no `Location` header and includes
 `Cache-Control: public, max-age=31536000, immutable`.
+Request `suspend.html` to check that it returns `302`, points to the hashed
+`.html` URL on the same host, and includes `Cache-Control: no-store`.
 
 ## Remove the old service worker
 
