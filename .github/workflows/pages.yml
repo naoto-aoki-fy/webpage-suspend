@@ -1,16 +1,6 @@
 name: Deploy GitHub Pages
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "public/**"
-      - "src/**"
-      - "scripts/**"
-      - "tsconfig*.json"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
