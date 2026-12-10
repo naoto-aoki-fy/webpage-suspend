@@ -15,7 +15,7 @@ Suspend is a small static web utility that lets you "pseudo-suspend" the current
 
 - `src/` – TypeScript for the bookmarklet and suspend screen.
 - `public/` – HTML templates for the guide and suspend screen.
-- `scripts/build.mts` – Builds the static Pages artifact in `dist/` and Cloudflare Pages Functions in `functions/`.
+- `scripts/build.mts` – Builds the static Pages artifact in `dist/` and the Cloudflare Pages middleware in `functions/`.
 - `LICENSE` – License information.
 
 ## Usage
@@ -54,26 +54,32 @@ No deployment URL is needed to build, including with Workers Builds. The build
 type-checks both the browser and Node.js code and leaves `public/` unchanged.
 
 Run `npm test` to check content hashes, bookmarklet destinations, and the
-redirects and cache rules for root and subpath deployments on Pages.
+middleware and cache rules for root and subpath deployments on Pages. The tests
+also check that rebuilds remove obsolete generated Functions without changing
+hand-written ones.
 
 ### Cloudflare Pages redirects and caching
 
 Build from the project root and use `dist/` as the Cloudflare Pages output
-directory. The build generates `functions/_middleware.js` and
-`functions/suspend-<hash>.html.js`. The middleware redirects legacy and
-extensionless suspend URLs to the current `.html` URL with `302` and
-`Cache-Control: no-store`, preserving the query string. The canonical Function
-serves the extensionless asset at the `.html` URL without another redirect.
-Pages discovers the Functions from `functions/` when deploying via Git
-integration or Wrangler.
+directory. At the root, the build generates one Function,
+`functions/_middleware.js`. For GET and HEAD requests to the current
+`suspend-<hash>.html`, it fetches the extensionless asset internally and
+returns its response unchanged, including any `304 Not Modified` response.
+It forwards the query string, method, and conditional headers to the asset.
+Legacy and extensionless suspend URLs redirect once to the current `.html`
+URL on the same origin with `302` and `Cache-Control: no-store`. The redirect
+preserves the query string and leaves the fragment out of `Location`.
+JavaScript and other non-target requests pass through, as do methods other
+than GET and HEAD. Pages discovers the middleware from `functions/` when
+deploying via Git integration or Wrangler.
 
 The build generates `dist/_headers` with a one-year immutable cache policy for
-both suspend HTML asset paths and the hashed JavaScript. The Functions and cache
+both suspend HTML asset paths and the hashed JavaScript. The middleware and cache
 rules target root deployments by default. For a subpath deployment, set
 `BASE_URL` to a full URL such as `https://example.com/projects/suspend`. Its
-path determines the Function routes and cache rules. Serve the HTML and
-JavaScript under that subpath and keep `_headers` at the Cloudflare Pages output
-root.
+path determines the middleware location (`functions/projects/suspend/_middleware.js`
+in this example) and cache rules. Serve the HTML and JavaScript under that subpath
+and keep `_headers` at the Cloudflare Pages output root.
 
 After deploying, request the hashed `.html` URL with `curl -sS -D - -o /dev/null`
 and check that it returns `200` directly with no `Location` header and includes
